@@ -1,0 +1,24 @@
+crypto_rails:
+  target: dev
+  outputs:
+
+    dev:
+      type: postgres
+      host: localhost
+      port: 5432
+      user: airflow
+      password: airflow
+      dbname: crypto_rails
+      schema: marts
+      threads: 4
+      keepalives_idle: 0
+
+    prod:
+      type: postgres
+      host: postgres                   # Docker service name
+      port: 5432
+      user: airflow
+      password: airflow
+      dbname: crypto_rails
+      schema: marts
+      threads: 4

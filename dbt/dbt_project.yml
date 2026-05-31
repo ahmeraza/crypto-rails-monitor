@@ -1,0 +1,22 @@
+name: "crypto_rails"
+version: "1.0.0"
+config-version: 2
+
+profile: "crypto_rails"
+
+model-paths: ["models"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  crypto_rails:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts

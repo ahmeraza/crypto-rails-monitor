@@ -1,0 +1,95 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Raw transaction data ingested by Airflow from the transaction simulator (Kafka in production)"
+    schema: raw
+    tables:
+      - name: transactions
+        description: "Raw crypto/P2P/fiat/stablecoin transactions"
+        columns:
+          - name: transaction_id
+            description: "Unique transaction UUID"
+            tests:
+              - unique
+              - not_null
+          - name: rail
+            description: "Payment rail: crypto, p2p, fiat, stablecoin"
+            tests:
+              - accepted_values:
+                  values: ["crypto", "p2p", "fiat", "stablecoin"]
+          - name: amount
+            tests:
+              - not_null
+          - name: status
+            tests:
+              - accepted_values:
+                  values: ["completed", "pending", "failed", "flagged"]
+
+models:
+  - name: stg_transactions
+    description: >
+      Staging model: cleaned and type-cast transactions from raw.transactions.
+      No business logic — just reliable types, naming conventions, and null guards.
+    columns:
+      - name: transaction_id
+        description: "Unique transaction UUID"
+        tests:
+          - unique
+          - not_null
+      - name: rail
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["crypto", "p2p", "fiat", "stablecoin"]
+      - name: amount_usd
+        description: "USD equivalent of the transaction amount"
+        tests:
+          - not_null
+      - name: sender_risk_tier
+        tests:
+          - accepted_values:
+              values: ["high", "medium", "low"]
+      - name: receiver_risk_tier
+        tests:
+          - accepted_values:
+              values: ["high", "medium", "low"]
+      - name: status
+        tests:
+          - accepted_values:
+              values: ["completed", "pending", "failed", "flagged"]
+
+  - name: dim_wallets
+    description: >
+      Wallet dimension: aggregated behavioural profile per wallet address.
+      Used as feature input for ML model and dashboard risk display.
+    columns:
+      - name: wallet_address
+        tests:
+          - unique
+          - not_null
+      - name: total_txns
+        description: "Total transactions sent + received"
+      - name: total_volume_usd
+        description: "Lifetime USD volume across all rails"
+      - name: rule_based_risk_level
+        tests:
+          - accepted_values:
+              values: ["critical", "high", "medium", "low"]
+
+  - name: fct_risk_features
+    description: >
+      Feature-engineered fact table — one row per transaction, 
+      enriched with velocity, wallet history, and jurisdiction risk signals.
+      Direct input to XGBoost AML classifier trained in MLflow.
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+      - name: label_is_suspicious
+        description: "Ground-truth label for supervised AML model training"
+      - name: log_amount_usd
+        description: "Log-transformed amount for model stability"
+      - name: sender_txn_count_24h
+        description: "Rolling 24h transaction count for sender wallet"
